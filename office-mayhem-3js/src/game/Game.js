@@ -252,7 +252,7 @@ export class Game {
     this.shotPulse = 1;
     this.player.group.updateMatrixWorld(true);
     const origin = this.player.weapon.localToWorld(
-        new THREE.Vector3(0, 0, 0.3),
+        new THREE.Vector3(0, 0, 0.42),
       ),
       direction = this.aimPoint.clone().sub(origin).normalize();
     this.raycaster.set(origin, direction);
