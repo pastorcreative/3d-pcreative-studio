@@ -3,3 +3,8 @@
 .enemy-key{background:#df7053;box-shadow:0 0 6px rgba(223,112,83,.6)}
 
 #game{cursor:none}.crosshair{opacity:0}.crosshair.aiming{opacity:1}
+
+.combat-debug{position:absolute;z-index:3;left:16px;bottom:95px;padding:9px 12px;max-width:340px;background:#111d; border:1px solid #91ab61;color:#e0efa7;font:11px monospace;pointer-events:none}
+.actor-label{position:absolute;z-index:2;transform:translate(-50%,-100%);background:#111b;padding:3px 5px;color:#e5b781;font:10px monospace;pointer-events:none}
+.hitmarker{position:absolute;z-index:4;transform:translate(-50%,-50%);font:bold 32px monospace;color:#ffdb87;opacity:0;pointer-events:none}
+.damage-overlay{position:absolute;inset:0;z-index:2;box-shadow:inset 0 0 100px #df321ab0;opacity:0;pointer-events:none}
