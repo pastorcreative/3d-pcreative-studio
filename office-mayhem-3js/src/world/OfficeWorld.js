@@ -4,6 +4,8 @@ export class OfficeWorld {
     this.THREE = THREE;
     this.world = world;
     const { box, cylinder, pointLight, mat, materials, obstacles } = kit;
+    // Record the rectangular footprint used by player and zombie collision checks.
+    const obstacle = (x, z, w, d) => obstacles.push({ x, z, w, d });
     const {
       floorMat,
       wallMat,
