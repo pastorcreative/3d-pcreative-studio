@@ -20,32 +20,38 @@ export class OfficeWorld {
       screen,
       glassMat,
     } = materials;
+    const solidWall = (x, y, z, w, h, d, material) => {
+      box(world, x, y, z, w, h, d, material);
+      obstacle(x, z, w, d);
+    };
     // One connected, open-top office floor plan. Doors are gaps in the low interior walls.
     box(world, 0, -0.3, 0, 34, 0.6, 25, floorMat, false, true);
     // exterior walls
-    box(world, 0, 2, -12.35, 34, 4, 0.7, wallMat);
-    box(world, -16.65, 2, 0, 0.7, 4, 25, wallMat);
-    box(world, 16.65, 2, 0, 0.7, 4, 25, wallMat);
+    solidWall(0, 2, -12.35, 34, 4, 0.7, wallMat);
+    solidWall(-16.65, 2, 0, 0.7, 4, 25, wallMat);
+    solidWall(16.65, 2, 0, 0.7, 4, 25, wallMat);
     // south facade split into windows, wall piers and a front entrance
-    box(world, -12.9, 2, 12.35, 6.2, 4, 0.7, wallMat);
-    box(world, -4.35, 2, 12.35, 4.7, 4, 0.7, wallMat);
-    box(world, 6.25, 2, 12.35, 8.9, 4, 0.7, wallMat);
-    box(world, 15.7, 2, 12.35, 1.1, 4, 0.7, wallMat);
+    solidWall(-12.9, 2, 12.35, 6.2, 4, 0.7, wallMat);
+    solidWall(-4.35, 2, 12.35, 4.7, 4, 0.7, wallMat);
+    solidWall(6.25, 2, 12.35, 8.9, 4, 0.7, wallMat);
+    solidWall(15.7, 2, 12.35, 1.1, 4, 0.7, wallMat);
     // tall industrial window panes and crossbars on south wall
     for (const x of [-8.6, -5.9, -1.3, 1.3, 10.4, 13.1]) {
       box(world, x, 2, 12.32, 0.1, 3.55, 0.13, metal, false);
       box(world, x, 2, 12.27, 2.45, 0.09, 0.14, metal, false);
     }
-    for (const x of [-7.25, 0, 11.75])
+    for (const x of [-7.25, 0, 11.75]) {
       box(world, x, 2, 12.55, 2.45, 3.5, 0.045, glassMat, false, false);
+      obstacle(x, 12.55, 2.45, 0.045);
+    }
     box(world, -7.25, 2, 12.22, 2.7, 0.12, 0.16, trimMat, false);
     box(world, 0, 2, 12.22, 2.7, 0.12, 0.16, trimMat, false);
     box(world, 11.75, 2, 12.22, 2.7, 0.12, 0.16, trimMat, false);
     // main cross walls, deliberately interrupted for broad doorways
-    box(world, -5.35, 1.55, -7.95, 21.3, 3.1, 0.42, wallMat);
-    box(world, -5.35, 1.55, -1.65, 21.3, 3.1, 0.42, wallMat);
-    box(world, 10.45, 1.55, -4.8, 0.42, 3.1, 6.4, wallMat);
-    box(world, -5.5, 1.55, 4.1, 21, 3.1, 0.42, darkWall);
+    solidWall(-5.35, 1.55, -7.95, 21.3, 3.1, 0.42, wallMat);
+    solidWall(-5.35, 1.55, -1.65, 21.3, 3.1, 0.42, wallMat);
+    solidWall(10.45, 1.55, -4.8, 0.42, 3.1, 6.4, wallMat);
+    solidWall(-5.5, 1.55, 4.1, 21, 3.1, 0.42, darkWall);
     // wall end caps and door frames
     for (const [x, z, w, d] of [
       [-15.9, -7.95, 0.6, 0.65],
@@ -55,7 +61,7 @@ export class OfficeWorld {
       [-15.8, 4.1, 0.65, 0.65],
       [5, 4.1, 0.65, 0.65],
     ])
-      box(world, x, 1.65, z, w, 3.3, d, trimMat);
+      solidWall(x, 1.65, z, w, 3.3, d, trimMat);
     // office rooms named by subtle floor inlays
     for (const [x, z, w, d] of [
       [-10, -5, 10.5, 5.1],

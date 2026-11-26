@@ -1,5 +1,6 @@
 export class Input {
   constructor(canvas, crosshair) {
+    this.crosshair = crosshair;
     this.keys = new Set();
     this.pointer = { x: 0, y: 0, active: false };
     window.addEventListener("keydown", (e) => {
@@ -23,6 +24,7 @@ export class Input {
     window.addEventListener("keyup", (e) =>
       this.keys.delete(e.key.toLowerCase()),
     );
+    window.addEventListener("blur", () => this.keys.clear());
     canvas.addEventListener("pointermove", (e) => {
       this.pointer.x = e.clientX;
       this.pointer.y = e.clientY;

@@ -5,8 +5,7 @@ export class Player {
   constructor(THREE, world, kit) {
     this.THREE = THREE;
     const { box, cylinder, mat, materials } = kit;
-    const { bodyMat, pantsMat, skinMat, hairMat, bootMat, weaponMat, metal } =
-      materials;
+    const { bodyMat, pantsMat, skinMat, hairMat, bootMat } = materials;
     // player, built from simple readable low-poly forms
     const player = new THREE.Group();
     world.add(player);
@@ -38,59 +37,45 @@ export class Player {
       leg.name = x < 0 ? "leftLeg" : "rightLeg";
       box(visual, x, 0.11, 0.045, 0.22, 0.16, 0.35, bootMat);
     }
-    for (const x of [-0.37, 0.37]) {
-      const arm = box(visual, x, 1.06, 0.05, 0.18, 0.52, 0.19, bodyMat);
-      arm.rotation.z = x < 0 ? -0.16 : 0.16;
-      arm.name = x < 0 ? "leftArm" : "rightArm";
-    }
-    // weapon sits forward in right hand
-    const weapon = new THREE.Group();
-    weapon.position.set(0.35, 1.12, 0.48);
-    visual.add(weapon);
-    const placeholder = new THREE.Group();
-    weapon.add(placeholder);
-    box(placeholder, 0, 0, 0.05, 0.13, 0.13, 0.47, weaponMat);
-    box(placeholder, 0, -0.13, -0.01, 0.1, 0.23, 0.12, weaponMat);
-    box(placeholder, 0, 0.07, 0.21, 0.055, 0.045, 0.2, metal, false);
-    box(
-      placeholder,
-      0,
-      0.085,
-      0.01,
-      0.045,
-      0.025,
-      0.23,
-      mat("#91a46a", 0.4, { emissive: "#4e612a", emissiveIntensity: 0.6 }),
-      false,
-    );
+    const leftArm = box(visual, -0.37, 1.06, 0.05, 0.18, 0.52, 0.19, bodyMat);
+    leftArm.rotation.z = -0.16;
+    leftArm.name = "leftArm";
+    box(visual, 0.37, 1.24, 0.28, 0.18, 0.19, 0.52, bodyMat);
+    box(visual, 0.37, 1.24, 0.57, 0.15, 0.15, 0.14, skinMat);
 
-    // The model is centered and scaled to fit the hand pivot. Its muzzle faces +Z.
+    const weapon = new THREE.Group();
+    weapon.position.set(0.37, 1.24, 0.57);
+    visual.add(weapon);
+    const muzzle = new THREE.Object3D();
+    muzzle.position.set(0, 0.1, 0.3);
+    weapon.add(muzzle);
     new GLTFLoader().load(
-      "/long_slide_magnum_pistol.glb",
-      (gltf) => {
-        const model = gltf.scene;
-        const bounds = new THREE.Box3().setFromObject(model);
-        const size = bounds.getSize(new THREE.Vector3());
-        const center = bounds.getCenter(new THREE.Vector3());
-        const scale = 0.78 / Math.max(size.x, size.y, size.z);
-        model.scale.setScalar(scale);
-        model.position.set(
-          -center.x * scale,
-          -center.y * scale,
-          -center.z * scale,
-        );
+      `${import.meta.env.BASE_URL}long_slide_magnum_pistol.glb`,
+      ({ scene: model }) => {
+        // These points are in the source GLB's coordinates.
+        const grip = new THREE.Vector3(-0.24, -0.08, -0.36);
+        const bore = new THREE.Vector3(0.26, 0.21, 0.41);
+        model.rotation.y = -Math.atan2(bore.x - grip.x, bore.z - grip.z);
+        model.scale.setScalar(0.34);
+        model.position
+          .copy(grip)
+          .applyEuler(model.rotation)
+          .multiplyScalar(-model.scale.x);
+        model.updateMatrix();
+        muzzle.position.copy(bore).applyMatrix4(model.matrix);
         weapon.add(model);
-        placeholder.visible = false;
       },
       undefined,
       (error) => console.error("No se pudo cargar la pistola GLB.", error),
     );
+
     player.position.set(-1, 0, 9.8);
     player.rotation.y = Math.PI;
 
     this.group = player;
     this.visual = visual;
     this.weapon = weapon;
+    this.muzzle = muzzle;
     this.radius = 0.31;
     this.limbs = visual.children.filter(
       (child) => child.name.endsWith("Leg") || child.name.endsWith("Arm"),

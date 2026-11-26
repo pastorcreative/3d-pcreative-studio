@@ -6,7 +6,7 @@ export class GameRenderer {
       antialias: true,
       alpha: true,
     });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -15,6 +15,9 @@ export class GameRenderer {
   }
   render(scene, camera) {
     this.renderer.render(scene, camera);
+  }
+  get info() {
+    return this.renderer.info;
   }
   resize(width, height) {
     this.renderer.setSize(width, height, false);

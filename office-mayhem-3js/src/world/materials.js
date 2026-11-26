@@ -29,6 +29,5 @@ export function createMaterials() {
     skinMat: mat("#c29068"),
     hairMat: mat("#302b27"),
     bootMat: mat("#242b26"),
-    weaponMat: mat("#252a28", 0.4, { metalness: 0.65 }),
   };
 }

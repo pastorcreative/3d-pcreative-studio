@@ -26,8 +26,17 @@
         </div>
         <div class="top-right">
           <span class="clock"><span>◷</span> 09:42 AM</span
-          ><button class="sound" aria-label="Activar sonido">♫</button
+          ><button class="sound active" aria-label="Sonido" aria-pressed="true">
+            ♫</button
           ><button class="pause" aria-label="Pausar juego">Ⅱ</button>
+          <button
+            type="button"
+            class="restart"
+            aria-label="Reiniciar nivel"
+            title="Reiniciar nivel"
+          >
+            ↻
+          </button>
         </div>
       </header>
       <aside class="left-panel glass">
@@ -129,6 +138,7 @@
           ><span><kbd>MOUSE</kbd> <small>APUNTAR</small></span
           ><span><kbd>CLICK</kbd> <small>DISPARAR</small></span
           ><span><kbd>R</kbd> <small>RECARGAR</small></span>
+          <span><kbd>F3</kbd> <small>RENDIMIENTO</small></span>
         </div>
       </div>
       <div class="center-message" id="message">CARGADOR RECARGADO</div>

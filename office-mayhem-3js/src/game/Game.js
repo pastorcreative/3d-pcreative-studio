@@ -7,6 +7,7 @@ import { GameRenderer } from "../systems/Renderer.js";
 import { IsoCamera } from "../systems/IsoCamera.js";
 import { Input } from "../systems/Input.js";
 import { Minimap } from "../ui/Minimap.js";
+import { PerformanceHud } from "../ui/PerformanceHud.js";
 import { CombatSystem } from "../systems/CombatSystem.js";
 import { GameState } from "./GameState.js";
 
@@ -55,8 +56,9 @@ export class Game {
       this.combat,
     );
     this.setupAim();
+    this.performanceHud = new PerformanceHud(document.querySelector("#app"));
     this.setupHud();
-    this.lastFrame = 0;
+    this.lastFrame = null;
     this.shotPulse = 0;
     this.cameraRig.resize(this.renderer);
     window.addEventListener("resize", () =>
@@ -68,7 +70,7 @@ export class Game {
     const key = new THREE.DirectionalLight("#ffe3ae", 2.2);
     key.position.set(-10, 24, 8);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.left = -25;
     key.shadow.camera.right = 25;
     key.shadow.camera.top = 25;
@@ -113,7 +115,6 @@ export class Game {
     const pointLight = (x, y, z, color, intensity, distance) => {
       const light = new THREE.PointLight(color, intensity, distance, 2);
       light.position.set(x, y, z);
-      light.castShadow = true;
       this.world.add(light);
     };
     const mat = (color, roughness = 0.82, opts = {}) =>
@@ -154,7 +155,7 @@ export class Game {
   }
   setupAim() {
     this.raycaster = new THREE.Raycaster();
-    this.aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.12);
+    this.aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.34);
     this.aimPoint = new THREE.Vector3();
     this.canvas.addEventListener("click", (event) => {
       this.input.pointer.x = event.clientX;
@@ -170,16 +171,30 @@ export class Game {
       .addEventListener("click", () =>
         this.showMessage("PAUSA · HAZ CLIC PARA CONTINUAR"),
       );
-    document.querySelector(".sound").addEventListener("click", (event) => {
-      event.currentTarget.classList.toggle("active");
-      this.showMessage(
-        event.currentTarget.classList.contains("active")
-          ? "AUDIO ACTIVADO"
-          : "AUDIO DESACTIVADO",
-      );
+    document.querySelector(".restart").addEventListener("click", () => {
+      window.location.reload();
+    });
+    this.shotSound = new Audio(`${import.meta.env.BASE_URL}pistol-shot.mp3`);
+    this.reloadSound = new Audio(
+      `${import.meta.env.BASE_URL}pistol-reload.mp3`,
+    );
+    this.shotSound.preload = "auto";
+    this.reloadSound.preload = "auto";
+    const soundButton = document.querySelector(".sound");
+    soundButton.addEventListener("click", () => {
+      this.shotSound.muted = !this.shotSound.muted;
+      this.reloadSound.muted = this.shotSound.muted;
+      const enabled = !this.shotSound.muted;
+      soundButton.classList.toggle("active", enabled);
+      soundButton.setAttribute("aria-pressed", String(enabled));
+      this.showMessage(enabled ? "AUDIO ACTIVADO" : "AUDIO DESACTIVADO");
     });
     window.addEventListener("keydown", (event) => {
       if (event.key.toLowerCase() === "r") this.reload();
+      if (event.code === "F3") {
+        event.preventDefault();
+        if (!event.repeat) this.performanceHud.toggle();
+      }
       if (event.key === "Escape") document.exitPointerLock?.();
     });
   }
@@ -214,7 +229,8 @@ export class Game {
       distance = Math.hypot(dx, dz);
     if (distance > 0.8)
       this.player.group.rotation.y =
-        Math.atan2(dx, dz) - Math.asin(0.35 / distance);
+        Math.atan2(dx, dz) -
+        Math.asin(this.player.weapon.position.x / distance);
   }
   isBlocked(x, z) {
     if (
@@ -250,10 +266,9 @@ export class Game {
     }
     document.querySelector("#ammo-value").textContent = this.state.ammo;
     this.shotPulse = 1;
+    this.playSound(this.shotSound);
     this.player.group.updateMatrixWorld(true);
-    const origin = this.player.weapon.localToWorld(
-        new THREE.Vector3(0, 0, 0.42),
-      ),
+    const origin = this.player.muzzle.getWorldPosition(new THREE.Vector3()),
       direction = this.aimPoint.clone().sub(origin).normalize();
     this.raycaster.set(origin, direction);
     this.raycaster.far = 15;
@@ -267,6 +282,7 @@ export class Game {
     )
       return;
     this.state.reloadUntil = performance.now() + 850;
+    this.playSound(this.reloadSound);
     this.showMessage("RECARGANDO…");
     setTimeout(() => {
       this.state.reload();
@@ -275,18 +291,30 @@ export class Game {
       this.showMessage("CARGADOR RECARGADO");
     }, 850);
   }
+  playSound(sound) {
+    if (sound.muted) return;
+    sound.currentTime = 0;
+    sound.play().catch((error) => {
+      console.warn("No se pudo reproducir el efecto de sonido.", error);
+    });
+  }
   move(dt, time) {
     const axis = this.input.movement,
       direction = new THREE.Vector3(axis.x, 0, axis.z);
     if (this.state.playerDead) direction.set(0, 0, 0);
     const moving = direction.lengthSq() > 0;
     if (moving) direction.normalize();
-    const speed = (axis.running ? 6.2 : 4.15) * dt,
-      p = this.player.group.position,
-      nx = p.x + direction.x * speed,
-      nz = p.z + direction.z * speed;
-    if (!this.isBlocked(nx, p.z)) p.x = nx;
-    if (!this.isBlocked(p.x, nz)) p.z = nz;
+    if (moving) {
+      const steps = Math.max(1, Math.ceil(dt * 60));
+      const distance = ((axis.running ? 6.2 : 4.15) * dt) / steps;
+      const p = this.player.group.position;
+      for (let step = 0; step < steps; step++) {
+        const nx = p.x + direction.x * distance;
+        const nz = p.z + direction.z * distance;
+        if (direction.x && !this.isBlocked(nx, p.z)) p.x = nx;
+        if (direction.z && !this.isBlocked(p.x, nz)) p.z = nz;
+      }
+    }
     if (!this.state.playerDead)
       this.player.visual.position.y = moving
         ? Math.abs(Math.sin(time * 0.0135)) * 0.045
@@ -298,7 +326,6 @@ export class Game {
         : 0;
     this.shotPulse = Math.max(0, this.shotPulse - dt * 5);
     this.player.weapon.rotation.x = -this.shotPulse * 0.35;
-    this.player.weapon.position.z = 0.48 - this.shotPulse * 0.1;
   }
   start() {
     requestAnimationFrame((time) => this.frame(time));
@@ -307,13 +334,24 @@ export class Game {
   }
   frame(time) {
     requestAnimationFrame((next) => this.frame(next));
-    const dt = Math.min((time - this.lastFrame) / 1000, 0.04);
+    const frameMs = time - (this.lastFrame ?? time);
+    const dt = Math.min(frameMs / 1000, 0.1);
     this.lastFrame = time;
+    const debug = !this.performanceHud.element.hidden;
+    const updateStart = debug ? performance.now() : 0;
     this.move(dt, time);
     this.cameraRig.follow(this.player.group);
     this.updateAim();
     this.combat.update(dt);
     this.minimap.draw(this.player.group);
+    const renderStart = debug ? performance.now() : 0;
     this.renderer.render(this.scene, this.camera);
+    if (debug)
+      this.performanceHud.sample(
+        frameMs,
+        renderStart - updateStart,
+        performance.now() - renderStart,
+        this.renderer.info.render,
+      );
   }
 }
