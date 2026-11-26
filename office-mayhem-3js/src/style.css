@@ -21,3 +21,5 @@
 .vitals{order:0;width:170px}.weapon{order:1}.controls{order:2}
 @media(max-width:900px){.bottom-hud{left:12px;right:12px;transform:none;justify-content:flex-start}.vitals{width:145px}}
 @media(max-width:650px){.bottom-hud{left:8px;right:8px;width:auto;padding:0;transform:none;justify-content:flex-start}.vitals{width:105px;flex:none}.weapon{min-width:0;width:150px;flex:none}.controls{min-width:220px;flex:none;transform:scale(.72);transform-origin:left bottom;margin-right:-60px}}
+
+.loading.error{background:rgba(17,21,19,.94);padding:24px;text-align:center;z-index:5}.loading.error span{max-width:420px;line-height:1.7;color:#f0c681}.loading.error:after{content:'Activa la aceleración por hardware/WebGL y vuelve a cargar la página.';max-width:420px;color:#aab3a5;font:12px/1.6 'DM Sans',sans-serif;letter-spacing:0}
