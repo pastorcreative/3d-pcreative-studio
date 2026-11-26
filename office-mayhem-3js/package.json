@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "format": "prettier --write \"src/**/*.js\" src/main.js index.html README.md",
+    "check:format": "prettier --check \"src/**/*.js\" src/main.js index.html README.md"
   },
   "dependencies": {
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "prettier": "^3.10.1",
     "vite": "^7.1.7"
   }
 }

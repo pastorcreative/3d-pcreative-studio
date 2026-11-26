@@ -32,4 +32,4 @@ npm run dev
 5. Mover la disposición de niveles y los recursos visuales a datos configurables para cambiar modelos sin reescribir sistemas.
 6. Añadir controles de depuración y medir rendimiento antes de ampliar el número de enemigos.
 
-El siguiente paso de código recomendado es el estado de partida y el sistema de colisiones. Esa base reduce errores cuando se amplíen IA y combate.
+El estado de vida y munición ya está separado en `GameState`. El siguiente paso de código recomendado es unificar colisiones de jugador y zombies; después, separar los estados de IA y emitir eventos de combate para HUD y efectos.
