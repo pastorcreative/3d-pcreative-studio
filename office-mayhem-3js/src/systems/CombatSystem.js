@@ -15,7 +15,7 @@ function createCombat(
   const zombies = [];
   const hud = document.createElement("div");
   hud.className = "combat-debug";
-  hud.textContent = "PRUEBA ZOMBIES · PISTOLA 25% · MELEE 20%";
+  hud.textContent = "PRUEBA · EXTINTOR 35% · PISTOLA 25% · ZOMBI 20%";
   document.querySelector("#app").append(hud);
   const hitmarker = document.createElement("div");
   hitmarker.className = "hitmarker";
@@ -126,6 +126,7 @@ function createCombat(
     mesh(body, new THREE.BoxGeometry(0.57, 0.72, 0.4), cloth, 0, 1, 0);
     mesh(body, new THREE.BoxGeometry(0.4, 0.4, 0.4), skin, 0, 1.58, 0.02);
     const legs = [];
+    const arms = [];
     for (const side of [-1, 1]) {
       legs.push(
         mesh(
@@ -146,6 +147,7 @@ function createCombat(
         0.24,
       );
       arm.rotation.x = 0.1;
+      arms.push(arm);
       mesh(
         body,
         new THREE.BoxGeometry(0.12, 0.12, 0.12),
@@ -163,11 +165,14 @@ function createCombat(
       group,
       body,
       legs,
+      arms,
       health: 100,
       dead: false,
+      active: false,
       fall: 0,
       flash: 0,
       cooldown: 0,
+      windup: 0,
       repath: 0,
       path: [],
       label,
@@ -194,7 +199,7 @@ function createCombat(
     }
   }
   function damagePlayer() {
-    if (playerState.dead) return;
+    if (playerState.dead || state.invulnerableTimer > 0) return;
     state.damagePlayer(20);
     playerState.flash = 0.25;
     onPlayerHealth?.(state.playerHealth);
@@ -207,11 +212,11 @@ function createCombat(
       showMessage("AGENTE CAÍDO · PULSA ENTER PARA REINICIAR");
     }
   }
-  function hitZombie(z, point) {
+  function hitZombie(z, point, damage = 25, source = "PISTOLA") {
     if (z.dead) return;
-    z.health = Math.max(0, z.health - 25);
+    z.health = Math.max(0, z.health - damage);
     z.flash = 0.2;
-    feedback(`HIT PISTOLA → ${z.id} −25% · VIDA ${z.health}%`, point);
+    feedback(`HIT ${source} → ${z.id} · VIDA ${z.health}%`, point);
     if (!z.health) {
       z.dead = true;
       z.path = [];
@@ -242,6 +247,38 @@ function createCombat(
     hud.textContent = "DISPARO · SIN HIT";
     return false;
   }
+
+  function melee(position, direction) {
+    const forward = direction.clone().setY(0).normalize();
+    let target = null;
+    let nearest = Infinity;
+    for (const z of zombies) {
+      if (!z.active || z.dead) continue;
+      const offset = z.group.position.clone().sub(position).setY(0);
+      const distance = offset.length();
+      if (distance > 1.65 || distance < 0.001 || distance >= nearest) continue;
+      if (forward.dot(offset.normalize()) < 0.35) continue;
+      const visible = [0.25, 0.5, 0.75].every((t) =>
+        clear(
+          position.x + (z.group.position.x - position.x) * t,
+          position.z + (z.group.position.z - position.z) * t,
+          0.08,
+        ),
+      );
+      if (!visible) continue;
+      target = z;
+      nearest = distance;
+    }
+    if (!target) {
+      hud.textContent = "GOLPE EXTINTOR · SIN IMPACTO";
+      return false;
+    }
+    const point = target.group.position.clone();
+    point.y = 1;
+    hitZombie(target, point, 35, "EXTINTOR");
+    return true;
+  }
+
   function update(dt) {
     clock.time += dt;
     hitmarker.style.opacity = clock.time < hitUntil ? "1" : "0";
@@ -260,7 +297,9 @@ function createCombat(
       z.flash = Math.max(0, z.flash - dt);
       for (const m of z.materials)
         m.emissive.set(z.flash > 0 ? "#be3719" : "#000000");
-      if (z.dead) {
+      if (!z.active) {
+        // Uncollected equipment is the safe tutorial window; nearby enemies wait.
+      } else if (z.dead) {
         z.fall = Math.min(1, z.fall + dt * 2);
         z.body.rotation.x = (-z.fall * Math.PI) / 2;
         z.body.position.y = 0.2 * z.fall;
@@ -274,11 +313,21 @@ function createCombat(
           const visible = [0.2, 0.4, 0.6, 0.8].every((t) =>
             clear(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, 0.05),
           );
-          if (z.cooldown === 0 && visible) {
-            z.cooldown = 1.5;
-            damagePlayer();
+          if (z.windup > 0) {
+            z.windup = Math.max(0, z.windup - dt);
+            z.arms.forEach((arm) => (arm.rotation.x = -0.9));
+            if (z.windup === 0) {
+              if (visible && z.group.position.distanceTo(player.position) < 1.1)
+                damagePlayer();
+              z.cooldown = 1.25;
+              z.arms.forEach((arm) => (arm.rotation.x = 0.1));
+            }
+          } else if (z.cooldown === 0 && visible) {
+            z.windup = 0.55;
           }
         } else {
+          z.windup = 0;
+          z.arms.forEach((arm) => (arm.rotation.x = 0.1));
           if (z.repath <= 0) {
             z.path = route(
               z.group.position.x,
@@ -327,7 +376,23 @@ function createCombat(
       const r = canvas.getBoundingClientRect();
       z.label.style.left = `${(p.x * 0.5 + 0.5) * r.width}px`;
       z.label.style.top = `${(-p.y * 0.5 + 0.5) * r.height}px`;
-      z.label.textContent = `${z.id} · ${z.dead ? "MUERTO" : z.health + "%"}`;
+      const offset = z.group.position.clone().sub(player.position).setY(0);
+      const facing = new THREE.Vector3(
+        Math.sin(player.rotation.y),
+        0,
+        Math.cos(player.rotation.y),
+      );
+      const inLight =
+        offset.length() < 4 ||
+        (offset.length() < 14 && facing.dot(offset.normalize()) > 0.45);
+      z.label.style.opacity = z.active && inLight ? "1" : "0";
+      z.label.textContent = !z.active
+        ? `${z.id} · DORMIDO`
+        : z.dead
+          ? `${z.id} · MUERTO`
+          : z.windup > 0
+            ? `${z.id} · ATACANDO`
+            : `${z.id} · ${z.health}%`;
     }
   }
   window.addEventListener("keydown", (e) => {
@@ -338,6 +403,12 @@ function createCombat(
     playerState,
     update,
     shoot,
+    melee,
+    activate: (...ids) => {
+      for (const z of zombies) {
+        if (ids.includes(z.id)) z.active = true;
+      }
+    },
     hitZombie,
     damagePlayer,
     clear,

@@ -45,6 +45,7 @@ export class Player {
 
     const weapon = new THREE.Group();
     weapon.position.set(0.37, 1.24, 0.57);
+    weapon.visible = false;
     visual.add(weapon);
     const muzzle = new THREE.Object3D();
     muzzle.position.set(0, 0.1, 0.3);
@@ -69,16 +70,51 @@ export class Player {
       (error) => console.error("No se pudo cargar la pistola GLB.", error),
     );
 
+    const extinguisher = new THREE.Group();
+    extinguisher.position.copy(weapon.position);
+    extinguisher.visible = false;
+    visual.add(extinguisher);
+    const red = mat("#b9362b", 0.48, { metalness: 0.24 });
+    const tank = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.105, 0.13, 0.62, 12),
+      red,
+    );
+    tank.rotation.x = Math.PI / 2;
+    tank.position.z = 0.12;
+    tank.castShadow = true;
+    extinguisher.add(tank);
+    const handle = box(
+      extinguisher,
+      0,
+      0.08,
+      -0.2,
+      0.2,
+      0.08,
+      0.12,
+      materials.metal,
+    );
+    handle.rotation.x = -0.2;
+    box(extinguisher, 0, 0.13, -0.12, 0.08, 0.12, 0.08, materials.metal);
+    box(extinguisher, 0, 0, 0.31, 0.035, 0.09, 0.035, materials.paper, false);
+
     player.position.set(-1, 0, 9.8);
     player.rotation.y = Math.PI;
 
     this.group = player;
     this.visual = visual;
     this.weapon = weapon;
+    this.extinguisher = extinguisher;
+    this.equippedWeapon = null;
     this.muzzle = muzzle;
     this.radius = 0.31;
     this.limbs = visual.children.filter(
       (child) => child.name.endsWith("Leg") || child.name.endsWith("Arm"),
     );
+  }
+
+  equip(name) {
+    this.equippedWeapon = name;
+    this.weapon.visible = name === "pistol";
+    this.extinguisher.visible = name === "extinguisher";
   }
 }

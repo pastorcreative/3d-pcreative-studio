@@ -60,9 +60,11 @@
           OBJETIVO ACTUAL <span>01 / 03</span>
         </div>
         <div class="objective-icon">⌖</div>
-        <strong class="objective-title">Llega a la sala de reuniones</strong>
-        <p class="objective-copy">
-          Encuentra una ruta segura hacia el ala este. Evita el contacto.
+        <strong class="objective-title" id="objective-title"
+          >Recoge el extintor</strong
+        >
+        <p class="objective-copy" id="objective-copy">
+          Acércate al equipo rojo y pulsa F. Los zombis aún no se han activado.
         </p>
         <div class="objective-progress">
           <span>PROGRESO</span><b id="progress-value">0%</b>
@@ -122,9 +124,10 @@
           <div class="weapon-icon">⌁</div>
           <div>
             <small>EQUIPAMIENTO</small
-            ><strong>PISTOLA DE SERVICIO <span>MK-II</span></strong>
-            <div class="ammo">
-              <b id="ammo-value">12</b><i>/</i> 048
+            ><strong id="weapon-name">SIN ARMA</strong>
+            <div class="ammo" hidden>
+              <b id="ammo-value">0</b><i>/</i>
+              <span id="ammo-reserve">000</span>
               <span class="ammo-dots">● ● ● ●</span>
             </div>
           </div>
@@ -136,12 +139,16 @@
             <small>MOVER</small></span
           ><span><kbd>SHIFT</kbd> <small>CORRER</small></span
           ><span><kbd>MOUSE</kbd> <small>APUNTAR</small></span
-          ><span><kbd>CLICK</kbd> <small>DISPARAR</small></span
+          ><span><kbd>CLICK</kbd> <small>ATACAR</small></span
+          ><span><kbd>F</kbd> <small>RECOGER</small></span
+          ><span><kbd>SPACE</kbd> <small>ESQUIVAR</small></span
+          ><span><kbd>L</kbd> <small>LINTERNA</small></span
           ><span><kbd>R</kbd> <small>RECARGAR</small></span>
           <span><kbd>F3</kbd> <small>RENDIMIENTO</small></span>
         </div>
       </div>
       <div class="center-message" id="message">CARGADOR RECARGADO</div>
+      <div class="interaction-prompt" id="interaction-prompt" hidden></div>
       <div class="crosshair" id="crosshair"></div>
       <div class="loading">
         <span class="game-title">OFFICE <span>MAYHEM</span></span

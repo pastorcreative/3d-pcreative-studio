@@ -2,9 +2,12 @@ export class Input {
   constructor(canvas, crosshair) {
     this.crosshair = crosshair;
     this.keys = new Set();
+    this.justPressed = new Set();
     this.pointer = { x: 0, y: 0, active: false };
     window.addEventListener("keydown", (e) => {
       const k = e.key.toLowerCase();
+      if (!e.repeat && !this.keys.has(k) && (k === "f" || k === " "))
+        this.justPressed.add(k);
       this.keys.add(k);
       if (
         [
@@ -13,6 +16,8 @@ export class Input {
           "s",
           "d",
           " ",
+          "f",
+          "l",
           "arrowup",
           "arrowdown",
           "arrowleft",
@@ -24,7 +29,10 @@ export class Input {
     window.addEventListener("keyup", (e) =>
       this.keys.delete(e.key.toLowerCase()),
     );
-    window.addEventListener("blur", () => this.keys.clear());
+    window.addEventListener("blur", () => {
+      this.keys.clear();
+      this.justPressed.clear();
+    });
     canvas.addEventListener("pointermove", (e) => {
       this.pointer.x = e.clientX;
       this.pointer.y = e.clientY;
@@ -47,5 +55,11 @@ export class Input {
         Number(this.keys.has("w") || this.keys.has("arrowup")),
       running: this.keys.has("shift"),
     };
+  }
+
+  consumePress(key) {
+    const pressed = this.justPressed.has(key);
+    this.justPressed.delete(key);
+    return pressed;
   }
 }

@@ -41,7 +41,9 @@ export class Minimap {
     );
     ctx.fill();
     for (const z of this.combat.zombies) {
-      ctx.fillStyle = z.dead ? "#68665b" : "#df7053";
+      if (!z.active || z.group.position.distanceTo(player.position) > 10)
+        continue;
+      ctx.fillStyle = z.dead ? "#68665b" : z.active ? "#df7053" : "#777c68";
       ctx.beginPath();
       ctx.arc(
         (z.group.position.x + 17) * sx,

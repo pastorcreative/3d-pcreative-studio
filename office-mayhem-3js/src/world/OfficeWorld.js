@@ -334,7 +334,7 @@ export class OfficeWorld {
         mat("#d2b875", 0.4, { emissive: "#b98746", emissiveIntensity: 1.2 }),
         10,
       );
-      const lamp = new THREE.PointLight("#ffd08a", 9, 4);
+      const lamp = new THREE.PointLight("#ffd08a", 3.2, 4);
       lamp.position.set(x, 2.55, z);
       world.add(lamp);
     }
