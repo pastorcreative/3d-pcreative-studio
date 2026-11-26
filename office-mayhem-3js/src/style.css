@@ -8,3 +8,16 @@
 .actor-label{position:absolute;z-index:2;transform:translate(-50%,-100%);background:#111b;padding:3px 5px;color:#e5b781;font:10px monospace;pointer-events:none}
 .hitmarker{position:absolute;z-index:4;transform:translate(-50%,-50%);font:bold 32px monospace;color:#ffdb87;opacity:0;pointer-events:none}
 .damage-overlay{position:absolute;inset:0;z-index:2;box-shadow:inset 0 0 100px #df321ab0;opacity:0;pointer-events:none}
+
+.left-panel{width:230px;padding:11px 13px}.left-panel .compact-agent{margin:9px 0 4px}.left-panel .compact-agent .avatar{width:30px;height:30px}.left-panel .compact-agent strong{font-size:9px}.left-panel .vitals-source{display:none}.left-panel .separator{margin:9px 0}.left-panel .objective-icon{display:none}.left-panel .objective-copy{margin:5px 0 8px}.left-panel .log-entry{margin:5px 0}.right-panel{width:190px;padding:10px;background:rgba(17,23,20,.38);border-color:rgba(218,232,207,.11);box-shadow:0 6px 22px rgba(0,0,0,.12);backdrop-filter:blur(5px)}.right-panel .map-heading{font-size:8px;margin-bottom:5px}#minimap{opacity:.72;border-color:rgba(221,234,214,.08);background:rgba(8,13,11,.28)}.right-panel .map-legend,.right-panel .separator,.right-panel .threat-heading,.right-panel .threat-meter,.right-panel .threat-scale{display:none}.bottom-hud{gap:8px}.vitals{width:180px;padding:7px 11px;border-radius:4px;background:rgba(17,23,20,.62)}.vitals .stat{margin:3px 0 6px}.vitals .stat:last-child{margin-bottom:2px}.vitals .stat>div:first-child{font-size:8px;margin-bottom:4px}.vitals .meter{height:4px}
+@media(max-width:900px){.left-panel{width:210px}.right-panel{width:160px}.vitals{width:145px}.bottom-hud{gap:5px}}
+@media(max-width:650px){.left-panel{width:185px;top:74px;transform:scale(.82)}.right-panel{width:132px;top:74px;transform:scale(.86)}.vitals{width:100px;padding:5px}.vitals .stat>div:first-child{font-size:7px}.bottom-hud{gap:4px;transform:translateX(-50%) scale(.62)}}
+
+/* Keep only the current objective in the compact agent card. */
+.left-panel .separator,.left-panel .mini-title,.left-panel .log-entry{display:none}
+.left-panel{width:215px;padding:10px 12px;background:rgba(17,23,20,.46);backdrop-filter:blur(5px);box-shadow:0 6px 22px rgba(0,0,0,.12)}
+.left-panel .objective-progress{display:none}
+.bottom-hud{left:18px;right:18px;transform:none;justify-content:flex-start;align-items:flex-end}
+.vitals{order:0;width:170px}.weapon{order:1}.controls{order:2}
+@media(max-width:900px){.bottom-hud{left:12px;right:12px;transform:none;justify-content:flex-start}.vitals{width:145px}}
+@media(max-width:650px){.bottom-hud{left:8px;right:8px;width:auto;padding:0;transform:none;justify-content:flex-start}.vitals{width:105px;flex:none}.weapon{min-width:0;width:150px;flex:none}.controls{min-width:220px;flex:none;transform:scale(.72);transform-origin:left bottom;margin-right:-60px}}

@@ -16,10 +16,10 @@
         <div class="top-right"><span class="clock"><span>◷</span> 09:42 AM</span><button class="sound" aria-label="Activar sonido">♫</button><button class="pause" aria-label="Pausar juego">Ⅱ</button></div>
       </header>
       <aside class="left-panel glass">
-        <div class="panel-label"><span>ESTADO DEL AGENTE</span><span class="signal">● EN LÍNEA</span></div>
-        <div class="agent"><div class="avatar">PC<span></span></div><div><strong>PASTOR CREATIVE</strong><small>SUPERVIVIENTE · NIVEL 01</small></div></div>
-        <div class="stat"><div><span>INTEGRIDAD</span><b id="health-value">100%</b></div><div class="meter health"><i id="health-bar"></i></div></div>
-        <div class="stat"><div><span>RESISTENCIA</span><b>ALTA</b></div><div class="meter stamina"><i></i></div></div>
+        <div class="panel-label"><span>PASTOR CREATIVE</span><span class="signal">● EN LÍNEA</span></div>
+        <div class="agent compact-agent"><div class="avatar">PC<span></span></div><div><strong>SUPERVIVIENTE · NIVEL 01</strong></div></div>
+        <div class="stat vitals-source"><div><span>INTEGRIDAD</span><b id="health-value">100%</b></div><div class="meter health"><i id="health-bar"></i></div></div>
+        <div class="stat vitals-source"><div><span>RESISTENCIA</span><b>ALTA</b></div><div class="meter stamina"><i></i></div></div>
         <div class="separator"></div>
         <div class="panel-label objective-label">OBJETIVO ACTUAL <span>01 / 03</span></div>
         <div class="objective-icon">⌖</div><strong class="objective-title">Llega a la sala de reuniones</strong><p class="objective-copy">Encuentra una ruta segura hacia el ala este. Evita el contacto.</p>
@@ -31,7 +31,7 @@
       </aside>
       <aside class="right-panel glass"><div class="map-heading"><span>PLANO DEL SECTOR</span><button aria-label="Ampliar plano">↗</button></div><canvas id="minimap" width="256" height="177"></canvas><div class="map-legend"><span><i class="player-key"></i> TÚ</span><span><i class="objective-key"></i> OBJETIVO</span><span><i class="enemy-key"></i> HOSTIL</span></div><div class="separator"></div><div class="threat-heading"><span>NIVEL DE AMENAZA</span><b id="threat-label">MODERADO</b></div><div class="threat-meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="threat-scale"><span>BAJO</span><span>CRÍTICO</span></div></aside>
       <div class="location"><span class="loc-icon">⌖</span><div><strong>OPEN OFFICE</strong><small>ALA OESTE · PLANTA 01</small></div></div>
-      <div class="bottom-hud"><div class="weapon glass"><div class="weapon-icon">⌁</div><div><small>EQUIPAMIENTO</small><strong>PISTOLA DE SERVICIO <span>MK-II</span></strong><div class="ammo"><b id="ammo-value">12</b><i>/</i> 048 <span class="ammo-dots">● ● ● ●</span></div></div><div class="weapon-key">1</div></div><div class="controls glass"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <small>MOVER</small></span><span><kbd>SHIFT</kbd> <small>CORRER</small></span><span><kbd>MOUSE</kbd> <small>APUNTAR</small></span><span><kbd>CLICK</kbd> <small>DISPARAR</small></span><span><kbd>R</kbd> <small>RECARGAR</small></span></div></div>
+      <div class="bottom-hud"><div class="vitals glass"><div class="stat"><div><span>INTEGRIDAD</span><b id="health-value-copy">100%</b></div><div class="meter health"><i id="health-bar-copy"></i></div></div><div class="stat"><div><span>RESISTENCIA</span><b>ALTA</b></div><div class="meter stamina"><i></i></div></div></div><div class="weapon glass"><div class="weapon-icon">⌁</div><div><small>EQUIPAMIENTO</small><strong>PISTOLA DE SERVICIO <span>MK-II</span></strong><div class="ammo"><b id="ammo-value">12</b><i>/</i> 048 <span class="ammo-dots">● ● ● ●</span></div></div><div class="weapon-key">1</div></div><div class="controls glass"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <small>MOVER</small></span><span><kbd>SHIFT</kbd> <small>CORRER</small></span><span><kbd>MOUSE</kbd> <small>APUNTAR</small></span><span><kbd>CLICK</kbd> <small>DISPARAR</small></span><span><kbd>R</kbd> <small>RECARGAR</small></span></div></div>
       <div class="center-message" id="message">CARGADOR RECARGADO</div>
       <div class="crosshair" id="crosshair"></div>
       <div class="loading"><span>OFFICE MAYHEM</span><i></i></div>
