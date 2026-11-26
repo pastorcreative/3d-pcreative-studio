@@ -1,10 +1,19 @@
-// Builds the office meshes and its collision rectangles.
+// Crea la geometría de la oficina y los rectángulos usados para colisionar.
 export class OfficeWorld {
+  /** Construye las habitaciones, el mobiliario y sus datos de colisión. */
   constructor(THREE, world, kit) {
     this.THREE = THREE;
     this.world = world;
-    const { box, cylinder, pointLight, mat, materials, obstacles } = kit;
-    // Record the rectangular footprint used by player and zombie collision checks.
+    const {
+      box,
+      cylinder,
+      pointLight,
+      mat,
+      materials,
+      obstacles,
+      wallOccluders,
+    } = kit;
+    // Guarda la huella de cada obstáculo para las colisiones del jugador y los zombis.
     const obstacle = (x, z, w, d) => obstacles.push({ x, z, w, d });
     const {
       floorMat,
@@ -21,21 +30,55 @@ export class OfficeWorld {
       glassMat,
     } = materials;
     const solidWall = (x, y, z, w, h, d, material) => {
-      box(world, x, y, z, w, h, d, material);
+      const mesh = box(world, x, y, z, w, h, d, material);
       obstacle(x, z, w, d);
+      wallOccluders.push({
+        mesh,
+        x,
+        z,
+        width: w,
+        height: h,
+        depth: d,
+        baseY: y - h / 2,
+        scale: 1,
+      });
     };
-    // One connected, open-top office floor plan. Doors are gaps in the low interior walls.
+    // Plano abierto de una sola planta; las puertas son huecos en los muros interiores.
     box(world, 0, -0.3, 0, 34, 0.6, 25, floorMat, false, true);
-    // exterior walls
-    solidWall(0, 2, -12.35, 34, 4, 0.7, wallMat);
+    // Muros exteriores.
+    // Se deja una abertura en el extremo noroeste para marcar la salida del nivel.
+    solidWall(-16.2, 2, -12.35, 1.6, 4, 0.7, wallMat);
+    solidWall(2.2, 2, -12.35, 29.6, 4, 0.7, wallMat);
+    solidWall(-15.4, 1.5, -12.35, 0.16, 3, 0.7, trimMat);
+    solidWall(-12.6, 1.5, -12.35, 0.16, 3, 0.7, trimMat);
+    box(world, -14, 3.08, -12.05, 2.8, 0.18, 0.24, trimMat, false);
+    // La hoja queda abierta junto a la jamba para dejar libre el paso central.
+    box(world, -15.28, 1.42, -10.95, 0.14, 2.84, 2.2, darkWall);
+    box(world, -15.18, 1.42, -10.95, 0.025, 2.2, 1.1, deskEdge, false);
+    const exitGlow = mat("#b9d66a", 0.35, {
+      emissive: "#829d50",
+      emissiveIntensity: 1.25,
+    });
+    box(world, -14, 3.34, -12.02, 1.7, 0.12, 0.14, exitGlow, false);
+    const exitRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.62, 0.035, 8, 28),
+      exitGlow,
+    );
+    exitRing.rotation.x = -Math.PI / 2;
+    exitRing.position.set(-14, 0.035, -11.25);
+    world.add(exitRing);
+    const exitLight = new THREE.PointLight("#b9d66a", 2.2, 4);
+    exitLight.position.set(-14, 2.1, -11.75);
+    world.add(exitLight);
+    this.exitPosition = new THREE.Vector3(-14, 0, -11.25);
     solidWall(-16.65, 2, 0, 0.7, 4, 25, wallMat);
     solidWall(16.65, 2, 0, 0.7, 4, 25, wallMat);
-    // south facade split into windows, wall piers and a front entrance
+    // Fachada sur dividida por ventanas, pilares y la entrada principal.
     solidWall(-12.9, 2, 12.35, 6.2, 4, 0.7, wallMat);
     solidWall(-4.35, 2, 12.35, 4.7, 4, 0.7, wallMat);
     solidWall(6.25, 2, 12.35, 8.9, 4, 0.7, wallMat);
     solidWall(15.7, 2, 12.35, 1.1, 4, 0.7, wallMat);
-    // tall industrial window panes and crossbars on south wall
+    // Cristales altos y travesaños metálicos de la fachada sur.
     for (const x of [-8.6, -5.9, -1.3, 1.3, 10.4, 13.1]) {
       box(world, x, 2, 12.32, 0.1, 3.55, 0.13, metal, false);
       box(world, x, 2, 12.27, 2.45, 0.09, 0.14, metal, false);
@@ -47,12 +90,13 @@ export class OfficeWorld {
     box(world, -7.25, 2, 12.22, 2.7, 0.12, 0.16, trimMat, false);
     box(world, 0, 2, 12.22, 2.7, 0.12, 0.16, trimMat, false);
     box(world, 11.75, 2, 12.22, 2.7, 0.12, 0.16, trimMat, false);
-    // main cross walls, deliberately interrupted for broad doorways
+    // Muros transversales con huecos amplios para permitir el paso entre salas.
     solidWall(-5.35, 1.55, -7.95, 21.3, 3.1, 0.42, wallMat);
     solidWall(-5.35, 1.55, -1.65, 21.3, 3.1, 0.42, wallMat);
-    solidWall(10.45, 1.55, -4.8, 0.42, 3.1, 6.4, wallMat);
+    // Este muro prolongado evita que se rodee el encuentro por el ala este.
+    solidWall(10.45, 1.55, -7.05, 0.42, 3.1, 10.9, wallMat);
     solidWall(-5.5, 1.55, 4.1, 21, 3.1, 0.42, darkWall);
-    // wall end caps and door frames
+    // Remates de los muros y marcos de las puertas.
     for (const [x, z, w, d] of [
       [-15.9, -7.95, 0.6, 0.65],
       [5.2, -7.95, 0.6, 0.65],
@@ -62,7 +106,7 @@ export class OfficeWorld {
       [5, 4.1, 0.65, 0.65],
     ])
       solidWall(x, 1.65, z, w, 3.3, d, trimMat);
-    // office rooms named by subtle floor inlays
+    // Zonas de las habitaciones, diferenciadas con detalles discretos en el suelo.
     for (const [x, z, w, d] of [
       [-10, -5, 10.5, 5.1],
       [0, -5, 10.2, 5.1],
@@ -80,7 +124,7 @@ export class OfficeWorld {
       decal.position.set(x, 0.012, z);
       world.add(decal);
     }
-    // fluorescent ceiling strips, warm desk pools
+    // Luminarias del techo y puntos de luz cálida sobre algunas mesas.
     for (const [x, z] of [
       [-9, -6],
       [-1, -6],
@@ -104,7 +148,7 @@ export class OfficeWorld {
       if (x === -9 || x === 8 || x === 2 || x === 0)
         pointLight(x, 3.35, z, "#d8e8b0", 16, 8);
     }
-    // Set dressing: workstation, monitor, rolling chair, papers and a little desolation.
+    // Mobiliario: mesas, monitores, sillas, papeles y algunos detalles de abandono.
     function makeDesk(x, z, rot = 0, clutter = true) {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
@@ -140,7 +184,7 @@ export class OfficeWorld {
         cylinder(g, -0.77, 1.3, 0.34, 0.072, 0.06, 0.07, mat("#43382b"));
         box(g, -0.91, 1.23, 0.6, 0.42, 0.035, 0.25, paper, false);
       }
-      // chair: five feet, caster column, seat and padded back
+      // Silla de oficina: patas con ruedas, columna, asiento y respaldo acolchado.
       const chair = new THREE.Group();
       chair.position.set(0, 0, 2.12);
       g.add(chair);
@@ -177,7 +221,7 @@ export class OfficeWorld {
       }
       return g;
     }
-    // workstations on the open-office side and in rooms
+    // Puestos de trabajo en la oficina abierta y en las habitaciones.
     const deskSpecs = [
       [-11, 8.2, 0],
       [-7.4, 8.2, 0],
@@ -201,7 +245,7 @@ export class OfficeWorld {
       makeDesk(x, z, r, Math.random() > 0.28);
       obstacle(x, z, 1.28, 1.24);
     }
-    // partitions and filing cabinets around work bays
+    // Separadores y archivadores alrededor de las zonas de trabajo.
     for (const [x, z, w, d] of [
       [-14.4, 7.1, 0.22, 1.8],
       [-5.7, 7.1, 0.22, 1.8],
@@ -228,7 +272,7 @@ export class OfficeWorld {
     cabinet(4.7, -5.5);
     cabinet(14.4, 1.5);
     cabinet(-14.4, 1.7);
-    // conference table and chairs in eastern meeting room
+    // Mesa de reuniones y sillas en la sala del ala este.
     box(world, 12.85, 0.95, -5.35, 4.8, 0.15, 2.05, deskMat);
     box(world, 12.85, 1.03, -5.35, 4.9, 0.045, 2.15, deskEdge, false);
     for (const x of [11.2, 14.5])
@@ -245,7 +289,7 @@ export class OfficeWorld {
       obstacle(x, z, 0.76, 0.8);
     }
     obstacle(12.85, -5.35, 2.65, 1.25);
-    // reception counter, copy machine, scattered rubble and planters
+    // Mostrador de recepción, fotocopiadora, escombros y plantas.
     box(world, -12.2, 1.12, -5.2, 4.6, 0.25, 1.05, deskMat);
     for (const x of [-14, -10.4])
       box(world, x, 0.52, -5.2, 0.12, 1.05, 0.12, metal);
@@ -305,8 +349,8 @@ export class OfficeWorld {
     plant(-15, 10, 1.15);
     plant(15, 10, 1.05);
     plant(8.9, -10, 0.8);
-    plant(-14, -9, 0.85);
-    // dead monitor, filing debris, ceiling cables and warm lamps
+    plant(-2, -9, 0.85);
+    // Monitor apagado, papeles acumulados, cables del techo y lámparas cálidas.
     for (const [x, z] of [
       [-2, 10],
       [4, 10],

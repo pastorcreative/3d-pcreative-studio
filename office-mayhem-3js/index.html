@@ -64,7 +64,8 @@
           >Recoge el extintor</strong
         >
         <p class="objective-copy" id="objective-copy">
-          Acércate al equipo rojo y pulsa F. Los zombis aún no se han activado.
+          Z1 te intercepta mientras avanzas desarmado. El extintor cuelga en la
+          pared, después del primer zombi.
         </p>
         <div class="objective-progress">
           <span>PROGRESO</span><b id="progress-value">0%</b>
@@ -127,8 +128,8 @@
             ><strong id="weapon-name">SIN ARMA</strong>
             <div class="ammo" hidden>
               <b id="ammo-value">0</b><i>/</i>
-              <span id="ammo-reserve">000</span>
-              <span class="ammo-dots">● ● ● ●</span>
+              <span id="ammo-capacity">07</span>
+              <small class="ammo-level-label">TOTAL NIVEL</small>
             </div>
           </div>
           <div class="weapon-key">1</div>
@@ -137,17 +138,19 @@
           <span
             ><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
             <small>MOVER</small></span
-          ><span><kbd>SHIFT</kbd> <small>CORRER</small></span
-          ><span><kbd>MOUSE</kbd> <small>APUNTAR</small></span
-          ><span><kbd>CLICK</kbd> <small>ATACAR</small></span
-          ><span><kbd>F</kbd> <small>RECOGER</small></span
-          ><span><kbd>SPACE</kbd> <small>ESQUIVAR</small></span
-          ><span><kbd>L</kbd> <small>LINTERNA</small></span
-          ><span><kbd>R</kbd> <small>RECARGAR</small></span>
+          >
+          <span><kbd>SHIFT</kbd> <small>CORRER</small></span>
+          <span><kbd>MOUSE</kbd> <small>APUNTAR</small></span>
+          <span><kbd>CLICK</kbd> <small id="attack-hint">PUÑETAZO</small></span>
+          <span><kbd>F</kbd> <small>RECOGER</small></span>
+          <span><kbd>SPACE</kbd> <small>ESQUIVAR</small></span>
+          <span id="guard-control"><kbd>C</kbd> <small>CUBRIR</small></span>
+          <span><kbd>CTRL</kbd> <small>AGACHARSE</small></span>
+          <span><kbd>L</kbd> <small>LINTERNA</small></span>
           <span><kbd>F3</kbd> <small>RENDIMIENTO</small></span>
         </div>
       </div>
-      <div class="center-message" id="message">CARGADOR RECARGADO</div>
+      <div class="center-message" id="message">OFFICE MAYHEM</div>
       <div class="interaction-prompt" id="interaction-prompt" hidden></div>
       <div class="crosshair" id="crosshair"></div>
       <div class="loading">

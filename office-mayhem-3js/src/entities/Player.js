@@ -1,12 +1,13 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-// Builds the player mesh hierarchy. Movement and aiming live in their own systems.
+// Construye la jerarquía visual del personaje. El movimiento y la puntería
+// se controlan desde los sistemas de juego correspondientes.
 export class Player {
   constructor(THREE, world, kit) {
     this.THREE = THREE;
     const { box, cylinder, mat, materials } = kit;
     const { bodyMat, pantsMat, skinMat, hairMat, bootMat } = materials;
-    // player, built from simple readable low-poly forms
+    // Modelo sencillo de formas poligonales para mantener al personaje legible.
     const player = new THREE.Group();
     world.add(player);
     const visual = new THREE.Group();
@@ -37,11 +38,18 @@ export class Player {
       leg.name = x < 0 ? "leftLeg" : "rightLeg";
       box(visual, x, 0.11, 0.045, 0.22, 0.16, 0.35, bootMat);
     }
-    const leftArm = box(visual, -0.37, 1.06, 0.05, 0.18, 0.52, 0.19, bodyMat);
-    leftArm.rotation.z = -0.16;
-    leftArm.name = "leftArm";
-    box(visual, 0.37, 1.24, 0.28, 0.18, 0.19, 0.52, bodyMat);
-    box(visual, 0.37, 1.24, 0.57, 0.15, 0.15, 0.14, skinMat);
+    const leftArm = new THREE.Group();
+    leftArm.name = "leftArmPivot";
+    leftArm.position.set(-0.35, 1.25, 0.02);
+    visual.add(leftArm);
+    box(leftArm, 0, -0.25, 0, 0.18, 0.5, 0.18, bodyMat);
+    box(leftArm, 0, -0.52, 0.025, 0.15, 0.15, 0.15, skinMat);
+    const rightArm = new THREE.Group();
+    rightArm.name = "rightArmPivot";
+    rightArm.position.set(0.35, 1.25, 0.02);
+    visual.add(rightArm);
+    box(rightArm, 0, -0.25, 0, 0.18, 0.5, 0.18, bodyMat);
+    box(rightArm, 0, -0.52, 0.025, 0.15, 0.15, 0.15, skinMat);
 
     const weapon = new THREE.Group();
     weapon.position.set(0.37, 1.24, 0.57);
@@ -53,7 +61,7 @@ export class Player {
     new GLTFLoader().load(
       `${import.meta.env.BASE_URL}long_slide_magnum_pistol.glb`,
       ({ scene: model }) => {
-        // These points are in the source GLB's coordinates.
+        // Estos puntos corresponden a las coordenadas originales del archivo GLB.
         const grip = new THREE.Vector3(-0.24, -0.08, -0.36);
         const bore = new THREE.Vector3(0.26, 0.21, 0.41);
         model.rotation.y = -Math.atan2(bore.x - grip.x, bore.z - grip.z);
@@ -71,50 +79,63 @@ export class Player {
     );
 
     const extinguisher = new THREE.Group();
-    extinguisher.position.copy(weapon.position);
+    extinguisher.position.set(0, -0.59, 0.025);
     extinguisher.visible = false;
-    visual.add(extinguisher);
+    rightArm.add(extinguisher);
     const red = mat("#b9362b", 0.48, { metalness: 0.24 });
     const tank = new THREE.Mesh(
       new THREE.CylinderGeometry(0.105, 0.13, 0.62, 12),
       red,
     );
-    tank.rotation.x = Math.PI / 2;
-    tank.position.z = 0.12;
+    tank.position.y = -0.18;
     tank.castShadow = true;
     extinguisher.add(tank);
     const handle = box(
       extinguisher,
       0,
-      0.08,
-      -0.2,
+      0.14,
+      0,
       0.2,
       0.08,
       0.12,
       materials.metal,
     );
-    handle.rotation.x = -0.2;
-    box(extinguisher, 0, 0.13, -0.12, 0.08, 0.12, 0.08, materials.metal);
-    box(extinguisher, 0, 0, 0.31, 0.035, 0.09, 0.035, materials.paper, false);
+    box(extinguisher, 0, 0.16, -0.08, 0.08, 0.12, 0.08, materials.metal);
+    box(
+      extinguisher,
+      0,
+      -0.18,
+      0.14,
+      0.035,
+      0.09,
+      0.035,
+      materials.paper,
+      false,
+    );
 
-    player.position.set(-1, 0, 9.8);
+    // En coordenadas de planta, x negativo es oeste y z positivo es sur.
+    // Así el jugador comienza en la esquina suroeste, al otro lado de Z1.
+    player.position.set(-14, 0, 10.7);
     player.rotation.y = Math.PI;
 
     this.group = player;
     this.visual = visual;
     this.weapon = weapon;
     this.extinguisher = extinguisher;
+    this.rightArm = rightArm;
+    this.leftArm = leftArm;
     this.equippedWeapon = null;
     this.muzzle = muzzle;
     this.radius = 0.31;
-    this.limbs = visual.children.filter(
-      (child) => child.name.endsWith("Leg") || child.name.endsWith("Arm"),
-    );
+    this.limbs = visual.children.filter((child) => child.name.endsWith("Leg"));
   }
 
+  /** Muestra el arma seleccionada y coloca el brazo en la postura correcta. */
   equip(name) {
     this.equippedWeapon = name;
     this.weapon.visible = name === "pistol";
     this.extinguisher.visible = name === "extinguisher";
+    this.rightArm.rotation.set(name === "pistol" ? -Math.PI / 2 : 0, 0, 0);
+    this.leftArm.rotation.set(0, 0, 0);
   }
 }

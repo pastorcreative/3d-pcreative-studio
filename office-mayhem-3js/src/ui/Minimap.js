@@ -1,9 +1,10 @@
 export class Minimap {
-  constructor(canvas, deskSpecs, combat) {
+  constructor(canvas, deskSpecs, combat, exitPosition) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.desks = deskSpecs;
     this.combat = combat;
+    this.exitPosition = exitPosition;
   }
   draw(player) {
     const c = this.canvas,
@@ -27,9 +28,12 @@ export class Minimap {
     for (const [x, z] of this.desks)
       ctx.fillRect((x + 17) * sx - 3, (z + 12.5) * sz - 4, 6, 8);
     ctx.fillStyle = "#b67d55";
-    ctx.beginPath();
-    ctx.arc(29.85 * sx, 7.15 * sz, 4, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(
+      (this.exitPosition.x + 17) * sx - 4,
+      (this.exitPosition.z + 12.5) * sz - 4,
+      8,
+      8,
+    );
     ctx.fillStyle = "#d9ed8c";
     ctx.beginPath();
     ctx.arc(

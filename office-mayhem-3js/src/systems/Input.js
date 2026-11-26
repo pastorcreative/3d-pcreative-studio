@@ -15,6 +15,8 @@ export class Input {
           "a",
           "s",
           "d",
+          "c",
+          "control",
           " ",
           "f",
           "l",

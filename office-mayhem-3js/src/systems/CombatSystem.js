@@ -1,3 +1,14 @@
+// Velocidad en unidades por segundo y resistencia en puntos de salud.
+// Los zombis del último tramo son algo más rápidos y resistentes.
+const ZOMBIE_RANGES = {
+  corridor: { speed: [0.78, 1.0], health: [80, 100] },
+  northwest: { speed: [0.95, 1.2], health: [100, 120] },
+};
+
+function rangeValue(range, progress) {
+  return range[0] + (range[1] - range[0]) * progress;
+}
+
 function createCombat(
   THREE,
   {
@@ -15,7 +26,7 @@ function createCombat(
   const zombies = [];
   const hud = document.createElement("div");
   hud.className = "combat-debug";
-  hud.textContent = "PRUEBA · EXTINTOR 35% · PISTOLA 25% · ZOMBI 20%";
+  hud.textContent = "PRUEBA · EXTINTOR 35 · PISTOLA 25 · ATAQUE ZOMBI 20%";
   document.querySelector("#app").append(hud);
   const hitmarker = document.createElement("div");
   hitmarker.className = "hitmarker";
@@ -46,7 +57,8 @@ function createCombat(
       return dx * dx + dz * dz >= r * r;
     });
   }
-  // A small navigation grid routes around walls and desks; movement still checks exact colliders.
+  // Una cuadrícula sencilla busca rutas alrededor de muros y mesas; el movimiento
+  // vuelve a comprobar cada posición con las colisiones exactas.
   const step = 0.65,
     cols = 50,
     rows = 37;
@@ -111,7 +123,12 @@ function createCombat(
     parent.add(m);
     return m;
   }
-  function spawn(x, z, id) {
+  function spawn(
+    x,
+    z,
+    id,
+    { speed = 0.75, health = 100, active = false } = {},
+  ) {
     const group = new THREE.Group(),
       body = new THREE.Group();
     group.position.set(x, 0, z);
@@ -166,9 +183,12 @@ function createCombat(
       body,
       legs,
       arms,
-      health: 100,
+      health,
+      maxHealth: health,
+      speed,
       dead: false,
-      active: false,
+      active,
+      stun: 0,
       fall: 0,
       flash: 0,
       cooldown: 0,
@@ -181,9 +201,36 @@ function createCombat(
     zombies.push(zed);
     return zed;
   }
-  spawn(-8, 6, "Z1");
-  spawn(6, 10.8, "Z2");
-  spawn(8, -10, "Z3");
+  // Z1 aparece activo y amenaza al jugador antes de que recoja el extintor.
+  spawn(0.9, 5.5, "Z1", { speed: 0.95, health: 75, active: true });
+
+  // Tres enemigos ocupan el corredor central con valores dentro del rango inicial.
+  const corridorZombies = [
+    { x: 6.1, z: -4.0 },
+    { x: 7.8, z: -6.0 },
+    { x: 9.3, z: -4.9 },
+  ];
+  corridorZombies.forEach(({ x, z }, index) => {
+    const progress = index / (corridorZombies.length - 1);
+    spawn(x, z, `Z${index + 2}`, {
+      speed: rangeValue(ZOMBIE_RANGES.corridor.speed, progress),
+      health: rangeValue(ZOMBIE_RANGES.corridor.health, progress),
+    });
+  });
+
+  // El último grupo protege el recorrido hacia la puerta noroeste.
+  const northwestZombies = [
+    { x: -11.5, z: -9.2 },
+    { x: -7.7, z: -9.9 },
+    { x: -4.5, z: -9.1 },
+  ];
+  northwestZombies.forEach(({ x, z }, index) => {
+    const progress = index / (northwestZombies.length - 1);
+    spawn(x, z, `Z${index + 5}`, {
+      speed: rangeValue(ZOMBIE_RANGES.northwest.speed, progress),
+      health: rangeValue(ZOMBIE_RANGES.northwest.health, progress),
+    });
+  });
   function feedback(text, point, playerHit = false) {
     hud.textContent = text;
     hud.classList.add("confirmed");
@@ -198,13 +245,30 @@ function createCombat(
       hitmarker.style.top = `${(-p.y * 0.5 + 0.5) * r.height}px`;
     }
   }
-  function damagePlayer() {
+  function damagePlayer(attacker = null) {
     if (playerState.dead || state.invulnerableTimer > 0) return;
-    state.damagePlayer(20);
+    const offset = attacker
+      ? attacker.group.position.clone().sub(player.position).setY(0).normalize()
+      : new THREE.Vector3();
+    const facing = new THREE.Vector3(
+      Math.sin(player.rotation.y),
+      0,
+      Math.cos(player.rotation.y),
+    );
+    // La guardia sólo reduce el golpe si el zombi llega desde delante.
+    const blocked =
+      state.isGuarding &&
+      !state.equippedWeapon &&
+      offset.lengthSq() > 0 &&
+      facing.dot(offset) > 0.3;
+    const damage = blocked ? 8 : 20;
+    state.damagePlayer(damage);
     playerState.flash = 0.25;
     onPlayerHealth?.(state.playerHealth);
     feedback(
-      `HIT MELEE → JUGADOR −20% · VIDA ${playerState.health}%`,
+      blocked
+        ? `GOLPE BLOQUEADO · −8% · VIDA ${playerState.health}%`
+        : `HIT MELEE → JUGADOR −20% · VIDA ${playerState.health}%`,
       player.position,
       true,
     );
@@ -216,7 +280,8 @@ function createCombat(
     if (z.dead) return;
     z.health = Math.max(0, z.health - damage);
     z.flash = 0.2;
-    feedback(`HIT ${source} → ${z.id} · VIDA ${z.health}%`, point);
+    const healthPercent = Math.ceil((z.health / z.maxHealth) * 100);
+    feedback(`HIT ${source} → ${z.id} · VIDA ${healthPercent}%`, point);
     if (!z.health) {
       z.dead = true;
       z.path = [];
@@ -248,7 +313,11 @@ function createCombat(
     return false;
   }
 
-  function melee(position, direction) {
+  function melee(
+    position,
+    direction,
+    { damage = 35, source = "EXTINTOR", range = 1.65, stun = 1.35 } = {},
+  ) {
     const forward = direction.clone().setY(0).normalize();
     let target = null;
     let nearest = Infinity;
@@ -256,7 +325,7 @@ function createCombat(
       if (!z.active || z.dead) continue;
       const offset = z.group.position.clone().sub(position).setY(0);
       const distance = offset.length();
-      if (distance > 1.65 || distance < 0.001 || distance >= nearest) continue;
+      if (distance > range || distance < 0.001 || distance >= nearest) continue;
       if (forward.dot(offset.normalize()) < 0.35) continue;
       const visible = [0.25, 0.5, 0.75].every((t) =>
         clear(
@@ -270,12 +339,15 @@ function createCombat(
       nearest = distance;
     }
     if (!target) {
-      hud.textContent = "GOLPE EXTINTOR · SIN IMPACTO";
+      hud.textContent = `GOLPE ${source} · SIN IMPACTO`;
       return false;
     }
     const point = target.group.position.clone();
     point.y = 1;
-    hitZombie(target, point, 35, "EXTINTOR");
+    hitZombie(target, point, damage, source);
+    target.stun = Math.max(target.stun, stun);
+    target.windup = 0;
+    target.arms.forEach((arm) => (arm.rotation.x = -1.05));
     return true;
   }
 
@@ -298,35 +370,38 @@ function createCombat(
       for (const m of z.materials)
         m.emissive.set(z.flash > 0 ? "#be3719" : "#000000");
       if (!z.active) {
-        // Uncollected equipment is the safe tutorial window; nearby enemies wait.
+        // Los grupos más lejanos esperan hasta que el jugador entre en su zona.
       } else if (z.dead) {
         z.fall = Math.min(1, z.fall + dt * 2);
         z.body.rotation.x = (-z.fall * Math.PI) / 2;
         z.body.position.y = 0.2 * z.fall;
+      } else if (z.stun > 0) {
+        z.stun = Math.max(0, z.stun - dt);
+        z.windup = 0;
+        z.arms.forEach((arm) => (arm.rotation.x = -1.05));
+        if (z.stun === 0) z.arms.forEach((arm) => (arm.rotation.x = 0.1));
       } else if (!playerState.dead) {
         z.cooldown = Math.max(0, z.cooldown - dt);
         z.repath -= dt;
         const distance = z.group.position.distanceTo(player.position);
-        if (distance < 0.95) {
-          const a = z.group.position,
-            b = player.position;
-          const visible = [0.2, 0.4, 0.6, 0.8].every((t) =>
-            clear(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, 0.05),
-          );
-          if (z.windup > 0) {
-            z.windup = Math.max(0, z.windup - dt);
-            z.arms.forEach((arm) => (arm.rotation.x = -0.9));
-            if (z.windup === 0) {
-              if (visible && z.group.position.distanceTo(player.position) < 1.1)
-                damagePlayer();
-              z.cooldown = 1.25;
-              z.arms.forEach((arm) => (arm.rotation.x = 0.1));
-            }
-          } else if (z.cooldown === 0 && visible) {
-            z.windup = 0.55;
+        const a = z.group.position;
+        const b = player.position;
+        const visible = [0.2, 0.4, 0.6, 0.8].every((t) =>
+          clear(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, 0.05),
+        );
+
+        if (z.windup > 0) {
+          // Una vez iniciado el aviso, el zombi termina el golpe aunque el jugador se aparte.
+          z.windup = Math.max(0, z.windup - dt);
+          z.arms.forEach((arm) => (arm.rotation.x = -0.9));
+          if (z.windup === 0) {
+            if (visible && distance < 1.1) damagePlayer(z);
+            z.cooldown = 1.25;
+            z.arms.forEach((arm) => (arm.rotation.x = 0.1));
           }
+        } else if (distance < 0.95) {
+          if (z.cooldown === 0 && visible) z.windup = 0.55;
         } else {
-          z.windup = 0;
           z.arms.forEach((arm) => (arm.rotation.x = 0.1));
           if (z.repath <= 0) {
             z.path = route(
@@ -344,7 +419,7 @@ function createCombat(
               d = Math.hypot(dx, dz);
             if (d < 0.15) z.path.shift();
             else {
-              const speed = Math.min(d, 0.75 * dt),
+              const speed = Math.min(d, z.speed * dt),
                 nx = z.group.position.x + (dx / d) * speed,
                 nz = z.group.position.z + (dz / d) * speed;
               const free = (x, zp) =>
@@ -392,7 +467,9 @@ function createCombat(
           ? `${z.id} · MUERTO`
           : z.windup > 0
             ? `${z.id} · ATACANDO`
-            : `${z.id} · ${z.health}%`;
+            : z.stun > 0
+              ? `${z.id} · ATURDIDO`
+              : `${z.id} · ${Math.ceil((z.health / z.maxHealth) * 100)}%`;
     }
   }
   window.addEventListener("keydown", (e) => {
@@ -415,7 +492,7 @@ function createCombat(
   };
 }
 
-// The system owns zombie state, attack timing, health and hit feedback.
+// Este sistema controla los zombis, sus ataques, su salud y la respuesta de los impactos.
 export class CombatSystem {
   constructor(THREE, dependencies) {
     Object.assign(this, createCombat(THREE, dependencies));
